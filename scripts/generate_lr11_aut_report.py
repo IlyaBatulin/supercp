@@ -198,13 +198,26 @@ def main() -> None:
     add_blocks(
         doc,
         """
-Практическая настройка выполнена в каталоге lr11_monitoring репозитория supercp.
+Практическая настройка выполнена в каталоге lr11_monitoring репозитория supercp (Docker Compose: контейнеры lr11-prometheus и lr11-grafana).
 
-Шаги: docker compose up -d; вход в Grafana http://127.0.0.1:3000 (admin/admin); источник данных Prometheus http://prometheus:9090; импорт дашборда или создание панелей: up{job="prometheus"}, rate(http_requests_total[5m]) при подключении метрик приложения.
+Выполненные шаги:
+1. Запуск стека: docker compose up -d в каталоге lr11_monitoring.
+2. Вход в Grafana: http://127.0.0.1:3000, учётная запись admin/admin.
+3. Connections → Data sources → Prometheus; URL источника: http://prometheus:9090; HTTP method: POST.
+4. Проверка связи: Save & test — результат «Successfully queried the Prometheus API» (источник данных работоспособен).
 
-Связь с показателями ISO 25010: доступность → надёжность; время отклика → производительность; счётчики отказов входа → безопасность/функциональная пригодность.
+Связь с показателями ГОСТ Р ИСО/МЭК 25010:
+— метрика up (доступность target) → надёжность / готовность компонента мониторинга;
+— запросы в Explore (например, up, prometheus_build_info) → наблюдаемость и сопровождаемость;
+— при подключении метрик Django-приложения — производительность (latency) и безопасность (число отказов входа).
 
-[ВСТАВИТЬ СКРИНШОТЫ: Grafana datasource, дашборд, Prometheus Targets, при необходимости — страница Django-приложения]
+Далее в Grafana: Explore → запрос up; импорт дашборда (ID 3662) или создание панели; в Prometheus http://127.0.0.1:9090 — Status → Targets (состояние UP).
+
+Скриншоты для отчёта (вставить ниже):
+— Рис. 1. Data source Prometheus, Save & test: Successfully queried the Prometheus API.
+— Рис. 2. Explore, запрос up, график/таблица.
+— Рис. 3. Импортированный дашборд или панель метрик.
+— Рис. 4. Prometheus → Status → Targets (job prometheus, state UP).
 """,
     )
 

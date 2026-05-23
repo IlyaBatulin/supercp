@@ -1,0 +1,16 @@
+ЛР11 АВТ — чеклист для отчёта (сохранить скриншоты)
+
+[✓] Docker: lr11-prometheus, lr11-grafana — Started
+[✓] Grafana http://127.0.0.1:3000 — вход admin/admin
+[✓] Prometheus datasource — URL http://prometheus:9090
+[✓] Save & test — "Successfully queried the Prometheus API"
+
+Сделать и вставить в Word:
+[ ] Explore → Prometheus → запрос: up → Run query (скрин)
+[ ] Dashboards → Import → 3662 (или свой дашборд) (скрин)
+[ ] http://127.0.0.1:9090 → Status → Targets → UP (скрин)
+[ ] Титульный лист по шаблону кафедры
+[ ] Таблица 1 — при необходимости дополнить из лекции
+[ ] python3 scripts/generate_lr11_aut_report.py → LR11_AVT_report_Batulin.docx
+
+Файл отчёта: ~/supercp/lr11_monitoring/LR11_AVT_report_Batulin.docx
