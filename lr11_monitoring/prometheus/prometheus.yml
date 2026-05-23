@@ -1,0 +1,15 @@
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+
+scrape_configs:
+  - job_name: prometheus
+    static_configs:
+      - targets: ["prometheus:9090"]
+
+  # Метрики Django (если приложение запущено на хосте WSL: python manage.py runserver 0.0.0.0:8000)
+  # Раскомментируйте после установки django-prometheus или отдельного /metrics endpoint.
+  # - job_name: django_cluster_access
+  #   metrics_path: /metrics
+  #   static_configs:
+  #     - targets: ["host.docker.internal:8000"]
