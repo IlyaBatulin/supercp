@@ -1,0 +1,17 @@
+.git
+.gitignore
+.github
+__pycache__
+*.py[cod]
+*.pyo
+.venv
+venv
+.env
+.env.*
+*.md
+schema.pdf
+LICENSE
+Dockerfile
+docs
+*.docx
+*.pdf
