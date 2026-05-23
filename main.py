@@ -30,9 +30,30 @@ CHARTS_DIR = _BASE / "charts"
 MAIN_CHARTS_DIR = CHARTS_DIR / "main"
 MAIN_CHARTS_DIR.mkdir(parents=True, exist_ok=True)
 
-ISSUED_LOGIN = os.environ.get("LAB_LOGIN", "operator")
-ISSUED_PASSWORD = os.environ.get("LAB_PASSWORD", "SecureLab-2026")
-ACCESS_KEY = os.environ.get("SUPERCOMPUTER_ACCESS_KEY", "demo-key")
+def _env_credentials() -> tuple[str, str, str]:
+    """Читает учётные данные из .env при каждом вызове (актуально после cp .env)."""
+    load_dotenv(_BASE / ".env", encoding="utf-8", override=True)
+    return (
+        os.environ.get("LAB_LOGIN", "operator"),
+        os.environ.get("LAB_PASSWORD", "SecureLab-2026"),
+        os.environ.get("SUPERCOMPUTER_ACCESS_KEY", "demo-key"),
+    )
+
+
+def issued_login() -> str:
+    return _env_credentials()[0]
+
+
+def issued_password() -> str:
+    return _env_credentials()[1]
+
+
+def access_key() -> str:
+    return _env_credentials()[2]
+
+
+# Обратная совместимость для скриптов, импортирующих константы
+ISSUED_LOGIN, ISSUED_PASSWORD, ACCESS_KEY = _env_credentials()
 
 _INTEGRATION_1 = os.environ.get("SECRET_INTEGRATION_1", "")
 _INTEGRATION_2 = os.environ.get("SECRET_INTEGRATION_2", "")
@@ -330,13 +351,14 @@ def try_access(
     if not key:
         deny("empty_key")
         return False
-    if login != ISSUED_LOGIN:
+    expected_login, expected_password, expected_key = _env_credentials()
+    if login != expected_login:
         deny("wrong_login")
         return False
-    if password != ISSUED_PASSWORD:
+    if password != expected_password:
         deny("wrong_password")
         return False
-    if key != ACCESS_KEY:
+    if key != expected_key:
         deny("wrong_key")
         return False
 
