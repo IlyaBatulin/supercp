@@ -7,6 +7,10 @@
   Терминал 2:  cd ~/supercp/lr11_monitoring && docker compose up -d
                docker compose restart prometheus
 
+Зависимости (PEP 668 — только через venv, не pip3 в систему):
+  cd ~/supercp && python3 -m venv .venv && source .venv/bin/activate
+  pip install -r requirements.txt
+
 Проверка метрик:
   curl -s http://127.0.0.1:8000/metrics | head -40
   http://127.0.0.1:9090/targets  → job cluster_access = UP
