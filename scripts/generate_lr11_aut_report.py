@@ -211,7 +211,12 @@ def main() -> None:
 — запросы в Explore (например, up, prometheus_build_info) → наблюдаемость и сопровождаемость;
 — при подключении метрик Django-приложения — производительность (latency) и безопасность (число отказов входа).
 
-Далее в Grafana: Explore → запрос up; импорт дашборда (ID 3662) или создание панели; в Prometheus http://127.0.0.1:9090 — Status → Targets (состояние UP).
+Для программного средства «Контроль доступа к кластеру» (Django) экспортированы метрики /metrics:
+cluster_login_attempts_total (вход granted/denied), cluster_node_access_attempts_total (узлы alpha/beta/gamma),
+cluster_access_denied_total, cluster_http_request_duration_seconds, cluster_http_requests_total.
+Prometheus job cluster_access скрейпит http://host.docker.internal:8000/metrics.
+
+Дашборд Grafana (папка LR11): «Качество ПС — контроль доступа к кластеру».
 
 Скриншоты для отчёта (вставить ниже):
 — Рис. 1. Data source Prometheus, Save & test: Successfully queried the Prometheus API.

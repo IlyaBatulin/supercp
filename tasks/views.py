@@ -7,10 +7,14 @@ from typing import Any
 from django import get_version
 from django.http import HttpRequest, HttpResponse
 from django.shortcuts import render
+from django.views.decorators.http import require_GET
 
 import main as lab
 
+from .metrics import DENY_REASONS, LOGIN_ATTEMPTS, NODE_ACCESS, init_app_info, metrics_payload
+
 LOG = logging.getLogger("lab.django.tasks")
+init_app_info(get_version())
 
 
 def _plain_stats(stats: dict[str, Any]) -> dict[str, Any]:
@@ -48,10 +52,12 @@ def index(request: HttpRequest) -> HttpResponse:
                 stats,
             )
             request.session["logged_in"] = ok
+            LOGIN_ATTEMPTS.labels(result="granted" if ok else "denied").inc()
             if ok:
                 message = "Вход выполнен. Можно переходить к задачам и узлам."
                 message_type = "success"
             else:
+                DENY_REASONS.labels(reason="login_failed").inc()
                 message = "Вход запрещён. Проверьте логин, пароль и ключ."
                 message_type = "danger"
         elif action == "node":
@@ -62,10 +68,15 @@ def index(request: HttpRequest) -> HttpResponse:
                 node_id = (request.POST.get("node_id") or "").strip().lower()
                 lab.record_node_selection(stats, node_id)
                 ok = lab.try_node_access(LOG, node_id, request.POST.get("node_password", ""), stats)
+                NODE_ACCESS.labels(
+                    node=node_id or "unknown",
+                    result="granted" if ok else "denied",
+                ).inc()
                 if ok:
                     message = f"Доступ к узлу {node_id} разрешён."
                     message_type = "success"
                 else:
+                    DENY_REASONS.labels(reason="node_access_denied").inc()
                     message = f"Доступ к узлу {node_id or '?'} запрещён."
                     message_type = "danger"
         elif action == "logout":
@@ -108,3 +119,10 @@ def index(request: HttpRequest) -> HttpResponse:
         ],
     }
     return render(request, "tasks/index.html", context)
+
+
+@require_GET
+def metrics(request: HttpRequest) -> HttpResponse:
+    """Эндпоинт /metrics для Prometheus (ЛР11)."""
+    body, content_type = metrics_payload()
+    return HttpResponse(body, content_type=content_type)

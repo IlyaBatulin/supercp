@@ -1,0 +1,32 @@
+ЛР11 — показатели качества ПС «Контроль доступа к кластеру»
+================================================================
+
+Запуск (два терминала WSL):
+
+  Терминал 1:  bash ~/supercp/lr11_monitoring/run_django_for_metrics.sh
+  Терминал 2:  cd ~/supercp/lr11_monitoring && docker compose up -d
+               docker compose restart prometheus
+
+Проверка метрик:
+  curl -s http://127.0.0.1:8000/metrics | head -40
+  http://127.0.0.1:9090/targets  → job cluster_access = UP
+
+Grafana → Dashboards → папка LR11 → «Качество ПС — кластер»
+
+Метрика                          | ISO 25010 (смысл)
+---------------------------------|----------------------------------
+cluster_login_attempts_total       | Безопасность, функциональность
+cluster_node_access_attempts_total | Безопасность, надёжность узлов
+cluster_access_denied_total        | Безопасность (отказы)
+cluster_http_request_duration_seconds | Производительность
+cluster_http_requests_total        | Эксплуатация, нагрузка
+up{job="cluster_access"}           | Надёжность / доступность сервиса
+
+Сгенерировать трафик:
+  Откройте http://127.0.0.1:8000 — неверный вход, верный вход (operator + пароль из .env), выбор узла alpha/beta/gamma.
+
+Запросы Explore (примеры):
+  rate(cluster_login_attempts_total[5m])
+  sum by (result) (cluster_login_attempts_total)
+  rate(cluster_node_access_attempts_total[5m])
+  histogram_quantile(0.95, rate(cluster_http_request_duration_seconds_bucket[5m]))

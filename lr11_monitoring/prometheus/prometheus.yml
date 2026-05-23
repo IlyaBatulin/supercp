@@ -7,9 +7,11 @@ scrape_configs:
     static_configs:
       - targets: ["prometheus:9090"]
 
-  # Метрики Django (если приложение запущено на хосте WSL: python manage.py runserver 0.0.0.0:8000)
-  # Раскомментируйте после установки django-prometheus или отдельного /metrics endpoint.
-  # - job_name: django_cluster_access
-  #   metrics_path: /metrics
-  #   static_configs:
-  #     - targets: ["host.docker.internal:8000"]
+  # Django: контроль доступа к кластеру (запустите run_django_for_metrics.sh)
+  - job_name: cluster_access
+    metrics_path: /metrics
+    static_configs:
+      - targets: ["host.docker.internal:8000"]
+        labels:
+          app: "cluster_access_control"
+          product: "lr1_django"
