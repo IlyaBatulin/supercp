@@ -30,6 +30,27 @@ ensure_venv() {
 
 ensure_venv
 
+if [ ! -f "$REPO/.env" ]; then
+  if [ -f "$REPO/.env.example" ]; then
+    cp "$REPO/.env.example" "$REPO/.env"
+    echo "Создан $REPO/.env из .env.example"
+  else
+    echo "WARN: нет .env — будут дефолты main.py (operator / SecureLab-2026 / demo-key)"
+  fi
+fi
+
+# Явная подгрузка для Django (main.py тоже читает .env при import)
+set -a
+# shellcheck source=/dev/null
+source "$REPO/.env" 2>/dev/null || true
+set +a
+
+echo "Учётные данные для входа на http://127.0.0.1:8000/:"
+echo "  Логин: ${LAB_LOGIN:-operator}"
+echo "  Пароль: ${LAB_PASSWORD:-SecureLab-2026}"
+echo "  Ключ:   ${SUPERCOMPUTER_ACCESS_KEY:-demo-key}"
+echo "  Узел alpha пароль: ${NODE_PASSWORD_ALPHA:-node-alpha-1}"
+
 echo "Установка зависимостей в venv (не в систему)..."
 "$PY" -m pip install --upgrade pip
 "$PY" -m pip install -r requirements.txt
