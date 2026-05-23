@@ -1,0 +1,18 @@
+ЛР11 — готовый отчёт (Батулин И.А., КП-23-17)
+=============================================
+
+Файл для сдачи:
+  ЛР11_отчет_Батулин.docx
+
+Скриншоты (вставлены в Word):
+  screenshots/fig01_grafana_datasource.png
+  screenshots/fig02_prometheus_targets.png
+  screenshots/fig03_login_attempts.png
+  screenshots/fig04_availability_up.png
+
+Пересобрать отчёт:
+  cd ~/supercp
+  .venv/bin/python scripts/generate_lr11_aut_report.py
+
+Скопировать на Windows (из WSL):
+  cp -r ~/supercp/docs/LR11/ЛР11_Батулин_КП-23-17 /mnt/c/Users/ilyab/Desktop/

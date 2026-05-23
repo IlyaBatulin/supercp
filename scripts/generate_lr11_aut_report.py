@@ -7,10 +7,9 @@ from docx.enum.text import WD_ALIGN_PARAGRAPH
 from docx.shared import Inches, Pt
 
 BASE = Path(__file__).resolve().parent.parent
-OUT_DIR = BASE / "docs" / "LR11"
-OUT_FILE = OUT_DIR / "LR11_AVT_report_Batulin_detailed.docx"
-SCREENS = OUT_DIR / "screens"
-LR11_COPY = BASE / "lr11_monitoring" / "LR11_AVT_report_Batulin_detailed.docx"
+OUT_DIR = BASE / "docs" / "LR11" / "ЛР11_Батулин_КП-23-17"
+OUT_FILE = OUT_DIR / "ЛР11_отчет_Батулин.docx"
+SCREENS = OUT_DIR / "screenshots"
 
 STUDENT = "Батулин И.А."
 GROUP = "КП-23-17"
@@ -381,10 +380,8 @@ Grafana и Prometheus как оптимальное сочетание функ�
         doc.add_paragraph(f"{i}. {ref}")
 
     doc.save(OUT_FILE)
-    LR11_COPY.parent.mkdir(parents=True, exist_ok=True)
-    doc.save(LR11_COPY)
     print(f"Saved: {OUT_FILE}")
-    print(f"Copy:  {LR11_COPY}")
+    print(f"Screens: {SCREENS}")
 
 
 if __name__ == "__main__":
