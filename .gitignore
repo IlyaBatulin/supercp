@@ -34,3 +34,4 @@ Thumbs.db
 README.md
 docs/
 *.md
+!CLAUDE.md
