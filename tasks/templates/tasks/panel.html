@@ -1,0 +1,92 @@
+{% load static %}
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Панель администратора — SUPERCP</title>
+    <link rel="stylesheet" href="{% static 'tasks/css/app.css' %}">
+  </head>
+  <body class="page-dark">
+    <header class="topbar">
+      <a href="/panel/" class="logo">SUPERCP <span class="badge-admin">Admin</span></a>
+      <div class="topbar-right">
+        <a href="/nodes/" class="btn-ghost">Контейнеры</a>
+        <span class="user-pill">{{ user_login }}</span>
+        <form method="post" class="inline-form">
+          {% csrf_token %}
+          <input type="hidden" name="action" value="logout">
+          <button type="submit" class="btn-ghost">Выйти</button>
+        </form>
+      </div>
+    </header>
+
+    <main class="panel-wrap">
+      {% if message %}
+        <div class="toast {{ message_type }}">{{ message }}</div>
+      {% endif %}
+
+      <section class="panel-hero card">
+        <span class="chip">Панель администратора</span>
+        <h1>{{ student_fio }}</h1>
+        <p>Мониторинг сессий, узлов, метрик и конфигурации. Django {{ django_version }}.</p>
+      </section>
+
+      <div class="panel-grid">
+        <section class="card">
+          <h2>Быстрый доступ к узлу</h2>
+          <form method="post" class="stack-form">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="node">
+            <label>Узел</label>
+            <select name="node_id">
+              {% for nid, title in nodes %}
+                <option value="{{ nid }}">{{ nid }} — {{ title }}</option>
+              {% endfor %}
+            </select>
+            <label>Пароль узла</label>
+            <input type="password" name="node_password" required>
+            <button type="submit" class="btn-primary">Проверить</button>
+          </form>
+        </section>
+
+        <section class="card">
+          <h2>Управление</h2>
+          <form method="post" class="stack-form">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="reset">
+            <p class="muted">Сброс статистики и выход из сессии.</p>
+            <button type="submit" class="btn-danger">Сбросить статистику</button>
+          </form>
+          <p class="muted" style="margin-top:12px">
+            <a href="/metrics" target="_blank" rel="noopener">/metrics</a> — Prometheus
+          </p>
+        </section>
+      </div>
+
+      <section class="card">
+        <h2>Статистика сессии</h2>
+        <pre class="stats-pre">{{ stats_table }}</pre>
+      </section>
+
+      <section class="card">
+        <h2>Этапы задач на сегодня</h2>
+        <ul class="task-list">
+          {% for item in today_tasks %}
+            <li>{{ item }}</li>
+          {% endfor %}
+        </ul>
+      </section>
+
+      <section class="card">
+        <h2>Description — переменные окружения</h2>
+        <p class="muted">Шаблон Replit / ЛР4. Настройка через Secrets или <code>.env</code>.</p>
+        <ul class="env-list">
+          {% for env_var in description_vars %}
+            <li><code>{{ env_var }}</code></li>
+          {% endfor %}
+        </ul>
+      </section>
+    </main>
+  </body>
+</html>

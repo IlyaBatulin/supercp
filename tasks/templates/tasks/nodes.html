@@ -1,0 +1,134 @@
+{% load static %}
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Контейнеры — SUPERCP</title>
+    <link rel="stylesheet" href="{% static 'tasks/css/app.css' %}">
+  </head>
+  <body class="page-dark">
+    <header class="topbar">
+      <a href="/" class="logo">SUPERCP</a>
+      <div class="topbar-right">
+        <span class="user-pill">{{ user_login }}</span>
+        <form method="post" class="inline-form">
+          {% csrf_token %}
+          <input type="hidden" name="action" value="logout">
+          <button type="submit" class="btn-ghost">Выйти</button>
+        </form>
+      </div>
+    </header>
+
+    <main class="nodes-main">
+      {% if message %}
+        <div class="toast {{ message_type }}">{{ message }}</div>
+      {% endif %}
+
+      <h1 class="nodes-heading">Выберите контейнер</h1>
+      <p class="nodes-lead">Три изолированных узла кластера. Введите пароль узла для подключения.</p>
+      <p class="muted small">Сессия: автовыход через {{ security_idle_minutes }} мин без активности · макс. {{ security_absolute_hours }} ч</p>
+
+      <div class="nodes-grid">
+        {% for card in node_cards %}
+          <article class="node-card" data-node="{{ card.id }}">
+            <div class="node-status">
+              {% if card.probe.configured %}
+                <span class="node-badge {% if card.probe.reachable %}online{% else %}offline{% endif %}">
+                  {% if card.probe.reachable %}● online{% else %}○ offline{% endif %}
+                </span>
+              {% else %}
+                <span class="node-badge sim">sim</span>
+              {% endif %}
+            </div>
+            <div class="node-glyph">{{ card.id|slice:":1"|upper }}</div>
+            <h2>{{ card.id }}</h2>
+            <p>{{ card.title }}</p>
+            <p class="node-purpose">{{ card.details.purpose }}</p>
+            <dl class="node-specs">
+              <div>
+                <dt>CPU</dt>
+                <dd>{{ card.details.cpu }}</dd>
+              </div>
+              <div>
+                <dt>RAM</dt>
+                <dd>{{ card.details.ram }}</dd>
+              </div>
+              <div>
+                <dt>Диск</dt>
+                <dd>{{ card.details.storage }}</dd>
+              </div>
+            </dl>
+            <p class="node-security">{{ card.details.security }}</p>
+            <div class="node-tags">
+              {% for tag in card.details.tags %}
+                <span>{{ tag }}</span>
+              {% endfor %}
+            </div>
+            {% if card.probe.configured %}
+              <p class="node-host"><code>{{ card.probe.endpoint }}</code></p>
+            {% endif %}
+            <button type="button" class="node-connect" data-open="{{ card.id }}">
+              {% if card.id == "alpha" %}Войти в пространство{% else %}Подключить{% endif %}
+            </button>
+          </article>
+        {% endfor %}
+      </div>
+    </main>
+
+    <div class="alpha-space" id="alpha-space" aria-hidden="true">
+      <div class="alpha-stars"></div>
+      <div class="alpha-portal">
+        <span>ALPHA</span>
+      </div>
+      <p>Инициализация защищённого вычислительного пространства...</p>
+    </div>
+
+    <dialog class="node-dialog" id="node-dialog">
+      <form method="post" class="dialog-form">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="node">
+        <input type="hidden" name="node_id" id="dialog-node-id">
+        <h3 id="dialog-title">Контейнер</h3>
+        <p class="dialog-hint">Пароль серверного узла</p>
+        <input type="password" name="node_password" id="dialog-password" required autofocus>
+        <div class="dialog-actions">
+          <button type="button" class="btn-ghost" id="dialog-cancel">Отмена</button>
+          <button type="submit" class="btn-primary">Войти в контейнер</button>
+        </div>
+      </form>
+    </dialog>
+
+    <script>
+      const dialog = document.getElementById("node-dialog");
+      const dialogForm = dialog.querySelector("form");
+      const nodeIdInput = document.getElementById("dialog-node-id");
+      const dialogTitle = document.getElementById("dialog-title");
+      const pw = document.getElementById("dialog-password");
+
+      const alphaSpace = document.getElementById("alpha-space");
+
+      const openDialog = (id) => {
+        nodeIdInput.value = id;
+        dialogTitle.textContent = "Контейнер " + id;
+        pw.value = "";
+        dialog.showModal();
+        pw.focus();
+      };
+
+      document.querySelectorAll("[data-open]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const id = btn.getAttribute("data-open");
+          openDialog(id);
+        });
+      });
+      dialogForm.addEventListener("submit", (event) => {
+        if (nodeIdInput.value !== "alpha") return;
+        event.preventDefault();
+        alphaSpace.classList.add("active");
+        setTimeout(() => dialogForm.submit(), 650);
+      });
+      document.getElementById("dialog-cancel").addEventListener("click", () => dialog.close());
+    </script>
+  </body>
+</html>

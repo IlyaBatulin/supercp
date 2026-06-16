@@ -2,7 +2,7 @@
 
 1) cd ~/supercp/lr11_monitoring
 2) docker compose up -d
-3) Grafana: http://127.0.0.1:3000  (логин admin / пароль admin)
+3) Grafana SUPERCP: http://127.0.0.1:3001  (логин admin / пароль admin)
 4) Prometheus: http://127.0.0.1:9090
 5) В Grafana: Connections → Data sources → Prometheus (уже должен быть)
 6) Dashboards → New → Import → ID 3662 (Prometheus 2.0 Overview) или свой дашборд

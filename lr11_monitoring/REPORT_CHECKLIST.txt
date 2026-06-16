@@ -1,7 +1,7 @@
 ЛР11 АВТ — чеклист для отчёта (сохранить скриншоты)
 
 [✓] Docker: lr11-prometheus, lr11-grafana — Started
-[✓] Grafana http://127.0.0.1:3000 — вход admin/admin
+[✓] Grafana http://127.0.0.1:3001 — вход admin/admin
 [✓] Prometheus datasource — URL http://prometheus:9090
 [✓] Save & test — "Successfully queried the Prometheus API"
 

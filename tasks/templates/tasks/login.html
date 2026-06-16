@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>SUPERCP — вход</title>
+    {% load static %}
+    <link rel="stylesheet" href="{% static 'tasks/dist/login.css' %}">
+    <link rel="stylesheet" href="{% static 'tasks/css/app.css' %}">
+    <style>
+      .login-page {
+        position: relative;
+        min-height: 100vh;
+        overflow: hidden;
+        background: #050818;
+      }
+      #lightfall-root {
+        position: fixed;
+        inset: 0;
+        z-index: 0;
+      }
+      .login-ui {
+        position: relative;
+        z-index: 2;
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        padding: 24px;
+        text-align: center;
+      }
+      .login-title {
+        margin: 0;
+        font-size: clamp(3.5rem, 12vw, 7rem);
+        font-weight: 200;
+        letter-spacing: 0.35em;
+        text-indent: 0.35em;
+        color: rgba(255, 255, 255, 0.95);
+        text-shadow: 0 0 80px rgba(166, 200, 255, 0.35);
+        user-select: none;
+      }
+      .login-sub {
+        margin: 12px 0 0;
+        font-size: 0.85rem;
+        letter-spacing: 0.4em;
+        text-transform: uppercase;
+        color: rgba(255, 255, 255, 0.45);
+      }
+      .login-cta {
+        margin-top: 48px;
+        padding: 14px 48px;
+        border: 1px solid rgba(255, 255, 255, 0.35);
+        background: rgba(255, 255, 255, 0.06);
+        backdrop-filter: blur(12px);
+        color: #fff;
+        font-size: 0.75rem;
+        font-weight: 600;
+        letter-spacing: 0.35em;
+        text-indent: 0.35em;
+        text-transform: uppercase;
+        cursor: pointer;
+        border-radius: 999px;
+        transition: background 0.25s, border-color 0.25s, transform 0.15s;
+      }
+      .login-cta:hover {
+        background: rgba(255, 255, 255, 0.12);
+        border-color: rgba(255, 255, 255, 0.55);
+        transform: scale(1.02);
+      }
+      .login-form-wrap {
+        margin-top: 40px;
+        width: min(400px, 92vw);
+        opacity: 0;
+        transform: translateY(24px);
+        pointer-events: none;
+        transition: opacity 0.45s ease, transform 0.45s ease;
+      }
+      .login-form-wrap.visible {
+        opacity: 1;
+        transform: translateY(0);
+        pointer-events: auto;
+      }
+      .login-form-wrap h2 {
+        margin: 0 0 20px;
+        font-size: 0.7rem;
+        font-weight: 600;
+        letter-spacing: 0.3em;
+        text-transform: uppercase;
+        color: rgba(255, 255, 255, 0.5);
+      }
+      .glass-form {
+        padding: 28px;
+        border-radius: 20px;
+        background: rgba(8, 12, 32, 0.55);
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        backdrop-filter: blur(20px);
+        text-align: left;
+      }
+      .glass-form label {
+        display: block;
+        margin: 14px 0 6px;
+        font-size: 0.65rem;
+        letter-spacing: 0.15em;
+        text-transform: uppercase;
+        color: rgba(255, 255, 255, 0.45);
+      }
+      .glass-form input,
+      .glass-form select {
+        width: 100%;
+        padding: 12px 14px;
+        border-radius: 10px;
+        border: 1px solid rgba(255, 255, 255, 0.15);
+        background: rgba(0, 0, 0, 0.35);
+        color: #fff;
+        font: inherit;
+        font-size: 0.95rem;
+      }
+      .glass-form input:focus,
+      .glass-form select:focus {
+        outline: none;
+        border-color: rgba(166, 200, 255, 0.6);
+        box-shadow: 0 0 0 3px rgba(82, 39, 255, 0.2);
+      }
+      .role-row {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+        margin-top: 8px;
+      }
+      .role-option {
+        position: relative;
+      }
+      .role-option input {
+        position: absolute;
+        opacity: 0;
+        pointer-events: none;
+      }
+      .role-option span {
+        display: block;
+        padding: 12px;
+        text-align: center;
+        border-radius: 10px;
+        border: 1px solid rgba(255, 255, 255, 0.15);
+        background: rgba(0, 0, 0, 0.25);
+        font-size: 0.75rem;
+        letter-spacing: 0.08em;
+        cursor: pointer;
+        transition: border-color 0.2s, background 0.2s;
+      }
+      .role-option input:checked + span {
+        border-color: rgba(166, 200, 255, 0.7);
+        background: rgba(82, 39, 255, 0.25);
+      }
+      .submit-btn {
+        margin-top: 22px;
+        width: 100%;
+        padding: 14px;
+        border: 0;
+        border-radius: 10px;
+        background: linear-gradient(135deg, #5227ff, #0a29ff);
+        color: #fff;
+        font-weight: 700;
+        font-size: 0.75rem;
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        cursor: pointer;
+      }
+      .submit-btn:hover { filter: brightness(1.08); }
+      .login-msg {
+        margin-top: 16px;
+        padding: 10px 14px;
+        border-radius: 10px;
+        font-size: 0.85rem;
+      }
+      .login-msg.danger {
+        background: rgba(220, 38, 38, 0.25);
+        border: 1px solid rgba(248, 113, 113, 0.4);
+        color: #fecaca;
+      }
+      .login-cta.hidden { display: none; }
+    </style>
+  </head>
+  <body class="login-page">
+    <div id="lightfall-root"></div>
+
+    <div class="login-ui">
+      <h1 class="login-title">SUPERCP</h1>
+      <p class="login-sub">контроль доступа к кластеру</p>
+
+      <button type="button" class="login-cta" id="enter-btn" aria-expanded="false">
+        Вход
+      </button>
+
+      <div class="login-form-wrap{% if message %} visible{% endif %}" id="login-form-wrap">
+        <h2>Авторизация</h2>
+        <form class="glass-form" method="post" id="login-form">
+          {% csrf_token %}
+          <label>Роль</label>
+          <div class="role-row">
+            <label class="role-option">
+              <input type="radio" name="role" value="user" checked>
+              <span>Пользователь</span>
+            </label>
+            <label class="role-option">
+              <input type="radio" name="role" value="admin">
+              <span>Администратор</span>
+            </label>
+          </div>
+          <label for="login">Логин</label>
+          <input id="login" name="login" autocomplete="username" required>
+          <label for="password">Пароль</label>
+          <input id="password" type="password" name="password" autocomplete="current-password" required>
+          <label for="key">Ключ доступа</label>
+          <input id="key" type="password" name="key" required>
+          <button type="submit" class="submit-btn">Продолжить</button>
+        </form>
+        {% if message %}
+          <div class="login-msg {{ message_type }}">{{ message }}</div>
+        {% endif %}
+      </div>
+    </div>
+
+    <script type="module" src="{% static 'tasks/dist/login.js' %}"></script>
+    <script>
+      (function () {
+        const btn = document.getElementById("enter-btn");
+        const wrap = document.getElementById("login-form-wrap");
+        const hasError = {{ message|yesno:"true,false" }};
+        if (hasError) btn.classList.add("hidden");
+        btn.addEventListener("click", function () {
+          btn.classList.add("hidden");
+          wrap.classList.add("visible");
+          btn.setAttribute("aria-expanded", "true");
+          document.getElementById("login").focus();
+        });
+      })();
+    </script>
+  </body>
+</html>

@@ -42,11 +42,13 @@ MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
     "tasks.prometheus_middleware.PrometheusMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
+    "tasks.security_middleware.SessionInactivityMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
+    "tasks.security_middleware.SecurityHeadersMiddleware",
 ]
 
 ROOT_URLCONF = "cont_sc_site.urls"
@@ -82,4 +84,29 @@ USE_I18N = True
 USE_TZ = True
 
 STATIC_URL = "static/"
+STATICFILES_DIRS = [BASE_DIR / "tasks" / "static"]
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
+
+# --- Сессии и защита (см. docs/SECURITY.md) ---
+SESSION_ENGINE = "django.contrib.sessions.backends.db"
+SESSION_COOKIE_AGE = int(os.environ.get("SESSION_COOKIE_AGE", "43200"))  # 12 ч cookie
+SESSION_SAVE_EVERY_REQUEST = True
+SESSION_COOKIE_HTTPONLY = True
+SESSION_COOKIE_SAMESITE = "Lax"
+SESSION_EXPIRE_AT_BROWSER_CLOSE = os.environ.get("SESSION_EXPIRE_AT_BROWSER_CLOSE", "0") == "1"
+
+if os.environ.get("DJANGO_DEBUG", "1") != "1":
+    SESSION_COOKIE_SECURE = os.environ.get("SESSION_COOKIE_SECURE", "1") == "1"
+    CSRF_COOKIE_SECURE = True
+    SECURE_CONTENT_TYPE_NOSNIFF = True
+    SECURE_BROWSER_XSS_FILTER = True
+    X_FRAME_OPTIONS = "DENY"
+
+CACHES = {
+    "default": {
+        "BACKEND": "django.core.cache.backends.locmem.LocMemCache",
+        "LOCATION": "supercp-security",
+    }
+}
+
+CSRF_FAILURE_VIEW = "tasks.views.csrf_failure"

@@ -1,0 +1,53 @@
+ЛР11 — мониторинг на Windows (Prometheus + Grafana SUPERCP)
+
+Цепочка: Django :8000/metrics  →  Prometheus :9090  →  Grafana :3001
+
+ВАЖНО: ваш проект на :3000 не используется. Grafana SUPERCP только на :3001.
+
+─── Шаг 1. Docker Desktop ───
+1) Запустите Docker Desktop и дождитесь статуса "Running".
+2) PowerShell:
+   cd "путь\к\supercp\lr11_monitoring"
+   docker compose up -d
+
+─── Шаг 2. Django с метриками ───
+В другом терминале (из корня supercp):
+   python manage.py runserver 127.0.0.1:8000
+
+Проверка: откройте http://127.0.0.1:8000/metrics — должны быть строки cluster_*.
+
+─── Шаг 3. Prometheus забирает метрики ───
+Откройте http://127.0.0.1:9090/targets
+  job cluster_access → State UP, endpoint host.docker.internal:8000
+
+Если DOWN:
+  - Django не запущен на :8000
+  - Docker Desktop не работает
+  - Перезапуск: docker compose restart prometheus
+
+Проверка в Prometheus → Graph:
+  up{job="cluster_access"}     → должно быть 1
+  cluster_http_requests_total  → появится после любых запросов к сайту
+
+─── Шаг 4. Grafana ───
+http://127.0.0.1:3001  (логин admin / пароль admin)
+
+Datasource Prometheus уже подключён (provisioning).
+Дашборд: Dashboards → папка LR11 → «Качество ПС — контроль доступа к кластеру»
+Или прямая ссылка: http://127.0.0.1:3001/d/lr11-cluster-quality
+
+─── Шаг 5. Данные на графиках ───
+Счётчики пустые, пока вы не пользуетесь сайтом:
+  1) Войдите на http://127.0.0.1:8000/ (student / lab123)
+  2) Откройте /nodes/ и попробуйте доступ к узлам
+  3) Подождите 15–30 сек (интервал scrape Prometheus)
+  4) Обновите дашборд в Grafana
+
+Графики с rate(...) показывают активность за последние минуты — без входов
+будет «No data», это нормально. Панель «Доступность приложения» (up) должна
+быть UP сразу после успешного scrape.
+
+─── Быстрая проверка ───
+   python scripts/check_monitoring.py
+
+Остановка: cd lr11_monitoring && docker compose down

@@ -41,6 +41,18 @@ DENY_REASONS = Counter(
     ["reason"],
 )
 
+NODE_REACHABLE = Gauge(
+    "cluster_node_reachable",
+    "Доступность реального сервера узла (1=up, 0=down, -1=не настроен)",
+    ["node"],
+)
+
+SESSION_EVENTS = Counter(
+    "cluster_session_events_total",
+    "События сессии: истечение по неактивности или абсолютному лимиту",
+    ["reason"],
+)
+
 
 def init_app_info(version: str = "1.0") -> None:
     APP_INFO.info(

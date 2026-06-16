@@ -1,0 +1,336 @@
+{% load static %}
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Admin — SUPERCP</title>
+    <link rel="stylesheet" href="{% static 'tasks/css/app.css' %}">
+    <link rel="stylesheet" href="{% static 'tasks/css/admin.css' %}">
+  </head>
+  <body class="page-dark admin-layout">
+    <aside class="admin-sidebar">
+      <a href="/admin-panel/" class="admin-brand">
+        <span class="brand-mark">S</span>
+        <span>
+          <strong>SUPERCP</strong>
+          <small>Security Operations</small>
+        </span>
+      </a>
+      <nav class="admin-nav">
+        <a href="#monitoring" class="active"><span>01</span>Мониторинг</a>
+        <a href="#servers"><span>02</span>Узлы кластера</a>
+        <a href="#stats"><span>03</span>Контроль доступа</a>
+        <a href="#students"><span>04</span>Supabase</a>
+        <a href="#security"><span>05</span>Защита</a>
+        <a href="#config"><span>06</span>Конфигурация</a>
+      </nav>
+      <div class="sidebar-foot">
+        <div class="operator-card">
+          <span class="operator-label">Текущий оператор</span>
+          <strong>{{ user_login }}</strong>
+          <small>{% if supabase_enabled %}Supabase auth{% else %}.env auth{% endif %}</small>
+        </div>
+        <form method="post">
+          {% csrf_token %}
+          <input type="hidden" name="action" value="logout">
+          <button type="submit" class="btn-ghost btn-sm">Выйти</button>
+        </form>
+      </div>
+    </aside>
+
+    <main class="admin-main">
+      {% if message %}
+        <div class="toast {{ message_type }}">{{ message }}</div>
+      {% endif %}
+
+      <header class="admin-header">
+        <div>
+          <span class="eyebrow">Cluster Access Control Center</span>
+          <h1>Центр управления SUPERCP</h1>
+          <p class="muted">Контроль доступа, аудит безопасности и мониторинг вычислительного контура · Django {{ django_version }}</p>
+        </div>
+        <div class="header-actions">
+          <a href="/nodes/" class="btn-ghost">Контейнеры (UI)</a>
+          <button type="button" class="btn-primary" id="refresh-status">Обновить статус</button>
+        </div>
+      </header>
+
+      <section class="overview-grid" aria-label="Сводка">
+        <article class="overview-card {% if monitoring.healthy %}ok{% else %}warn{% endif %}">
+          <span>Статус контура</span>
+          <strong>{% if monitoring.healthy %}Operational{% else %}Degraded{% endif %}</strong>
+          <small>Prometheus · Grafana · Django</small>
+        </article>
+        <article class="overview-card">
+          <span>Попытки входа</span>
+          <strong>{{ monitoring.django_metrics.login_granted|default:0|floatformat:0 }}</strong>
+          <small>успешных авторизаций</small>
+        </article>
+        <article class="overview-card">
+          <span>Доступ к узлам</span>
+          <strong>{{ monitoring.django_metrics.node_access|default:0|floatformat:0 }}</strong>
+          <small>операций alpha / beta / gamma</small>
+        </article>
+        <article class="overview-card {% if supabase_enabled %}ok{% endif %}">
+          <span>База доступа</span>
+          <strong>{% if supabase_enabled %}Supabase{% else %}.env{% endif %}</strong>
+          <small>students + access_audit</small>
+        </article>
+      </section>
+
+      <section id="monitoring" class="admin-section">
+        <div class="section-heading">
+          <span>Observability</span>
+          <h2>Prometheus & Grafana</h2>
+          <p>Состояние приложения, сбор метрик и дашборды безопасности.</p>
+        </div>
+        <div class="status-grid" id="status-grid">
+          <article class="status-card {% if monitoring.prometheus.up %}ok{% else %}bad{% endif %}">
+            <h3>Prometheus</h3>
+            <p class="status-val">{% if monitoring.prometheus.up %}ONLINE{% else %}OFFLINE{% endif %}</p>
+            <p class="muted">{{ monitoring.prometheus.detail }}</p>
+            <a href="{{ monitoring.prometheus_targets }}" target="_blank" rel="noopener">Targets →</a>
+          </article>
+          <article class="status-card {% if monitoring.grafana.up %}ok{% else %}bad{% endif %}">
+            <h3>Grafana</h3>
+            <p class="status-val">{% if monitoring.grafana.up %}ONLINE{% else %}OFFLINE{% endif %}</p>
+            <p class="muted">{% if monitoring.grafana.version %}v{{ monitoring.grafana.version }}{% else %}{{ monitoring.grafana.detail }}{% endif %}</p>
+            {% if monitoring.grafana.up %}
+            <a href="{{ monitoring.grafana_dashboard }}" target="_blank" rel="noopener">Дашборд LR11 →</a>
+            {% else %}
+            <span class="muted small">{{ monitoring.grafana.url }}</span>
+            {% endif %}
+          </article>
+          <article class="status-card {% if monitoring.django_metrics.up %}ok{% else %}bad{% endif %}">
+            <h3>Django /metrics</h3>
+            <p class="status-val">{% if monitoring.django_metrics.up %}OK{% else %}FAIL{% endif %}</p>
+            {% if monitoring.django_metrics.up %}
+              <p class="muted">Входов: {{ monitoring.django_metrics.login_granted|floatformat:0 }} · Узлов: {{ monitoring.django_metrics.node_access|floatformat:0 }}</p>
+            {% else %}
+              <p class="muted">{{ monitoring.django_metrics.detail }}</p>
+            {% endif %}
+            <a href="/metrics" target="_blank" rel="noopener">Сырые метрики →</a>
+          </article>
+          <article class="status-card {% if monitoring.healthy %}ok{% else %}warn{% endif %}">
+            <h3>Стек целиком</h3>
+            <p class="status-val">{% if monitoring.healthy %}HEALTHY{% else %}DEGRADED{% endif %}</p>
+            <p class="muted">cluster_access: {% if monitoring.prometheus.cluster_access_up %}UP{% elif monitoring.prometheus.cluster_access_up == False %}DOWN{% else %}?{% endif %}</p>
+            {% if monitoring.grafana.up %}
+            <a href="{{ monitoring.grafana_explore }}" target="_blank" rel="noopener">Explore →</a>
+            {% endif %}
+          </article>
+        </div>
+
+        {% if monitoring.prometheus.targets %}
+        <div class="card" style="margin-top:16px">
+          <h3>Targets Prometheus</h3>
+          <table class="data-table">
+            <thead><tr><th>Job</th><th>Target</th><th>Health</th></tr></thead>
+            <tbody>
+              {% for t in monitoring.prometheus.targets %}
+                <tr>
+                  <td><code>{{ t.job }}</code></td>
+                  <td>{{ t.target }}</td>
+                  <td><span class="pill {% if t.health == 'up' %}ok{% else %}bad{% endif %}">{{ t.health }}</span></td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        {% endif %}
+
+        <div class="card hint-card">
+          <p><strong>Как подключить мониторинг (порядок важен):</strong></p>
+          <ol class="hint-list muted">
+            <li>Запустите <strong>Docker Desktop</strong> (без него Prometheus/Grafana OFFLINE).</li>
+            <li>Django: <code>python manage.py runserver 127.0.0.1:8000</code> — проверьте <a href="/metrics" target="_blank">/metrics</a>.</li>
+            <li>Мониторинг: <code>cd lr11_monitoring && docker compose up -d</code></li>
+            <li>Prometheus: <a href="{{ monitoring.prometheus_targets }}" target="_blank">targets</a> → job <code>cluster_access</code> должен быть <strong>UP</strong>.</li>
+            <li>Grafana SUPERCP: <code>{{ monitoring.grafana.url }}</code> (admin / admin), дашборд LR11 в папке LR11.</li>
+            <li>Сгенерируйте данные: войдите на сайт, откройте узлы — графики <code>rate(...)</code> заполнятся через ~30 с.</li>
+          </ol>
+          <p class="muted small">Ваш проект на :3000 не используется. Подробно: <code>lr11_monitoring/RUN_WINDOWS.txt</code></p>
+        </div>
+      </section>
+
+      <section id="servers" class="admin-section">
+        <div class="section-heading">
+          <span>Compute Zone</span>
+          <h2>Реальные серверы узлов</h2>
+          <p>Проверка защищённых вычислительных узлов и режима симуляции.</p>
+        </div>
+        <p class="muted">Пропишите <code>NODE_*_HOST</code> в <code>.env</code> — арендованные VPS для alpha, beta, gamma.</p>
+        <form method="post" class="inline-block">
+          {% csrf_token %}
+          <input type="hidden" name="action" value="probe_nodes">
+          <button type="submit" class="btn-ghost">Проверить все серверы</button>
+        </form>
+        <table class="data-table" style="margin-top:12px">
+          <thead>
+            <tr><th>Узел</th><th>Endpoint</th><th>Статус</th><th>RTT</th><th>Детали</th></tr>
+          </thead>
+          <tbody>
+            {% for p in node_probes %}
+              <tr>
+                <td><strong>{{ p.node_id }}</strong></td>
+                <td><code>{{ p.endpoint }}</code></td>
+                <td>
+                  {% if not p.configured %}
+                    <span class="pill">sim</span>
+                  {% elif p.reachable %}
+                    <span class="pill ok">online</span>
+                  {% else %}
+                    <span class="pill bad">offline</span>
+                  {% endif %}
+                </td>
+                <td>{% if p.latency_ms %}{{ p.latency_ms }} ms{% else %}—{% endif %}</td>
+                <td class="muted small">{{ p.detail }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </section>
+
+      <section id="stats" class="admin-section">
+        <div class="section-heading">
+          <span>Access Control</span>
+          <h2>Статистика сессии</h2>
+          <p>Проверка доступа к узлам и текущие счётчики операций.</p>
+        </div>
+        <div class="panel-grid">
+          <div class="card">
+            <form method="post" class="stack-form">
+              {% csrf_token %}
+              <input type="hidden" name="action" value="node">
+              <label>Тест узла</label>
+              <select name="node_id">
+                {% for nid, title in nodes %}
+                  <option value="{{ nid }}">{{ nid }}</option>
+                {% endfor %}
+              </select>
+              <input type="password" name="node_password" placeholder="Пароль узла" required>
+              <button type="submit" class="btn-primary">Проверить</button>
+            </form>
+          </div>
+          <div class="card">
+            <form method="post">
+              {% csrf_token %}
+              <input type="hidden" name="action" value="reset">
+              <p class="muted">Сброс сессии и статистики.</p>
+              <button type="submit" class="btn-danger">Сбросить</button>
+            </form>
+          </div>
+        </div>
+        <pre class="stats-pre">{{ stats_table }}</pre>
+      </section>
+
+      <section id="students" class="admin-section">
+        <div class="section-heading">
+          <span>Identity Store</span>
+          <h2>Ключи студентов {% if supabase_enabled %}<span class="pill ok">Supabase</span>{% else %}<span class="pill">.env</span>{% endif %}</h2>
+          <p>Учётные записи, роли и ключи доступа к суперкомпьютеру.</p>
+        </div>
+        {% if supabase_enabled %}
+          <p class="muted">Аутентификация через Supabase: отдельные записи с <code>role=user</code> и <code>role=admin</code>.</p>
+        {% else %}
+          <p class="muted"><strong>Пользователь:</strong> <code>LAB_LOGIN</code> / <code>LAB_PASSWORD</code> / <code>SUPERCOMPUTER_ACCESS_KEY</code></p>
+          <p class="muted"><strong>Администратор:</strong> <code>ADMIN_LOGIN</code> / <code>ADMIN_PASSWORD</code> / <code>ADMIN_ACCESS_KEY</code></p>
+          <p class="muted">Пример ключа студента: <code>{{ sample_student_key }}</code> · админа: <code>{{ sample_admin_key }}</code></p>
+        {% endif %}
+        <details class="card">
+          <summary>SQL-схема Supabase</summary>
+          <pre class="stats-pre">{{ supabase_schema }}</pre>
+        </details>
+      </section>
+
+      <section id="security" class="admin-section">
+        <div class="section-heading">
+          <span>Security Control Plane</span>
+          <h2>Методы защиты</h2>
+          <p>Сессионная безопасность, аудит событий и контроль паразитных процессов.</p>
+        </div>
+        <div class="status-grid">
+          <article class="status-card ok">
+            <h3>Неактивность</h3>
+            <p class="status-val">{{ security_idle_minutes }} мин</p>
+            <p class="muted">Автовыход при отсутствии запросов к сайту</p>
+          </article>
+          <article class="status-card ok">
+            <h3>Макс. сессия</h3>
+            <p class="status-val">{{ security_absolute_hours }} ч</p>
+            <p class="muted">Абсолютный лимит после входа</p>
+          </article>
+          <article class="status-card ok">
+            <h3>Brute-force</h3>
+            <p class="status-val">{{ security_login_max_attempts }} поп.</p>
+            <p class="muted">Блокировка входа по IP на 5 мин</p>
+          </article>
+        </div>
+
+        <div class="card" style="margin-top:16px">
+          <h3>Реализованные меры</h3>
+          <ul class="hint-list muted">
+            <li><strong>Трёхфакторный вход</strong> — логин + пароль + ключ доступа к суперкомпьютеру.</li>
+            <li><strong>Разделение ролей</strong> — user (студент) и admin с разными учётными данными в <code>.env</code> или Supabase.</li>
+            <li><strong>CSRF</strong> — токен во всех POST-формах (<code>CsrfViewMiddleware</code>).</li>
+            <li><strong>Сессии в SQLite</strong> — таблица <code>django_session</code>, cookie HttpOnly, SameSite=Lax.</li>
+            <li><strong>Session fixation</strong> — смена ключа сессии (<code>cycle_key</code>) после успешного входа.</li>
+            <li><strong>Idle timeout</strong> — выход при неактивности &gt; {{ security_idle_minutes }} мин.</li>
+            <li><strong>Rate limit</strong> — не более {{ security_login_max_attempts }} неудачных попыток входа с одного IP.</li>
+            <li><strong>Журнал аудита</strong> — события входа/выхода/узлов в БД (<code>tasks_accessauditlog</code>).</li>
+            <li><strong>Prometheus</strong> — метрики <code>cluster_login_attempts_total</code>, <code>cluster_access_denied_total</code>, <code>cluster_session_events_total</code>.</li>
+            <li><strong>Заголовки</strong> — X-Content-Type-Options, Referrer-Policy, X-Frame-Options.</li>
+          </ul>
+          <p class="muted small">Подробно: <code>docs/SECURITY.md</code></p>
+        </div>
+
+        <div class="card" style="margin-top:16px">
+          <h3>Журнал аудита (последние события)</h3>
+          {% if audit_log %}
+          <table class="data-table">
+            <thead>
+              <tr><th>Время</th><th>Событие</th><th>Логин</th><th>Роль</th><th>Узел</th><th>IP</th><th>Детали</th></tr>
+            </thead>
+            <tbody>
+              {% for row in audit_log %}
+                <tr>
+                  <td class="small">{{ row.timestamp|date:"d.m.Y H:i:s" }}</td>
+                  <td><code>{{ row.event_type }}</code></td>
+                  <td>{{ row.login|default:"—" }}</td>
+                  <td>{{ row.role|default:"—" }}</td>
+                  <td>{{ row.node|default:"—" }}</td>
+                  <td>{{ row.ip_address|default:"—" }}</td>
+                  <td class="muted small">{{ row.detail }}</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+          {% else %}
+          <p class="muted">Записей пока нет. Выполните вход или действие на сайте — события появятся здесь и в Django Admin (<code>/admin/</code>).</p>
+          {% endif %}
+        </div>
+      </section>
+
+      <section id="config" class="admin-section">
+        <div class="section-heading">
+          <span>Runtime Configuration</span>
+          <h2>Переменные окружения</h2>
+          <p>Ключевые параметры контура запуска и интеграций.</p>
+        </div>
+        <ul class="env-list">
+          {% for env_var in description_vars %}
+            <li><code>{{ env_var }}</code></li>
+          {% endfor %}
+        </ul>
+      </section>
+    </main>
+
+    <script>
+      document.getElementById("refresh-status")?.addEventListener("click", async () => {
+        const r = await fetch("/admin-panel/api/status/");
+        if (r.ok) location.reload();
+      });
+    </script>
+  </body>
+</html>

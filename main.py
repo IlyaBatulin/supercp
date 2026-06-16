@@ -31,12 +31,22 @@ MAIN_CHARTS_DIR = CHARTS_DIR / "main"
 MAIN_CHARTS_DIR.mkdir(parents=True, exist_ok=True)
 
 def _env_credentials() -> tuple[str, str, str]:
-    """Читает учётные данные из .env при каждом вызове (актуально после cp .env)."""
+    """Учётные данные пользователя (студент) из .env."""
     load_dotenv(_BASE / ".env", encoding="utf-8", override=True)
     return (
         os.environ.get("LAB_LOGIN", "operator"),
         os.environ.get("LAB_PASSWORD", "SecureLab-2026"),
         os.environ.get("SUPERCOMPUTER_ACCESS_KEY", "demo-key"),
+    )
+
+
+def _env_admin_credentials() -> tuple[str, str, str]:
+    """Отдельные учётные данные администратора для /admin-panel/."""
+    load_dotenv(_BASE / ".env", encoding="utf-8", override=True)
+    return (
+        os.environ.get("ADMIN_LOGIN", "admin"),
+        os.environ.get("ADMIN_PASSWORD", "AdminSecure-2026"),
+        os.environ.get("ADMIN_ACCESS_KEY", "admin-super-key-ops"),
     )
 
 

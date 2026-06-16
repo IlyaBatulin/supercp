@@ -13,7 +13,7 @@ docker compose pull
 docker compose up -d
 
 echo
-echo "Grafana:    http://127.0.0.1:3000  (admin / admin)"
+echo "Grafana:    http://127.0.0.1:3001  (admin / admin, порт 3001 — не ваш :3000)"
 echo "Prometheus: http://127.0.0.1:9090"
 echo
 docker compose ps

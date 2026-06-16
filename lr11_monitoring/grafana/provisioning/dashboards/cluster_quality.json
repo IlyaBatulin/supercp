@@ -37,13 +37,13 @@
     },
     {
       "id": 2,
-      "title": "Попытки входа (безопасность)",
+      "title": "Попытки входа, всего (безопасность)",
       "type": "timeseries",
       "gridPos": { "h": 8, "w": 12, "x": 0, "y": 4 },
       "datasource": { "type": "prometheus", "uid": "prometheus" },
       "targets": [
         {
-          "expr": "sum by (result) (rate(cluster_login_attempts_total[5m]))",
+          "expr": "sum by (result) (cluster_login_attempts_total)",
           "legendFormat": "{{result}}"
         }
       ]
